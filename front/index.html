@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JWT Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 720px; }
+    form { display: grid; gap: .5rem; margin-bottom: 1rem; }
+    input, button, textarea { padding: .6rem; font-size: 1rem; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+    code { word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>JWT Demo</h1>
+
+  <div class="card">
+    <h2>Регистрация</h2>
+    <form id="register-form">
+      <input type="email" id="reg-email" placeholder="email" required />
+      <input type="password" id="reg-password" placeholder="password" required />
+      <button>Зарегистрироваться</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Логин</h2>
+    <form id="login-form">
+      <input type="email" id="login-email" placeholder="email" required />
+      <input type="password" id="login-password" placeholder="password" required />
+      <button>Войти</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Ваш JWT</h2>
+    <textarea id="token" rows="6" readonly></textarea>
+  </div>
+
+  <div class="card">
+    <h2>/auth/me (проверка токена)</h2>
+    <button id="btn-me">Кто я?</button>
+    <pre id="me-out"></pre>
+  </div>
+
+  <script>
+    const API = '';
+
+    async function api(path, method = 'GET', body) {
+      const token = localStorage.getItem('token');
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(API + path, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    const tokenEl = document.getElementById('token');
+    const meOut = document.getElementById('me-out');
+
+    function setToken(t) {
+      localStorage.setItem('token', t);
+      tokenEl.value = t || '';
+    }
+
+    setToken(localStorage.getItem('token') || '');
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+        const { token } = await api('/auth/register', 'POST', { email, password });
+        setToken(token);
+        alert('Зарегистрирован! Токен обновлён.');
+      } catch (err) { alert(err.message); }
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const { token } = await api('/auth/login', 'POST', { email, password });
+        setToken(token);
+        alert('Вход выполнен! Токен обновлён.');
+      } catch (err) { alert(err.message); }
+    });
+
+    document.getElementById('btn-me').addEventListener('click', async () => {
+      try {
+        const data = await api('/auth/me');
+        meOut.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        meOut.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
